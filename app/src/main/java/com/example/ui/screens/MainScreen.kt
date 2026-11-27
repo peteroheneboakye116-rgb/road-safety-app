@@ -889,10 +889,41 @@ fun MainScreen(
         )
     }
 
-    if (showExportDialog && uiState.activeItinerary != null) {
+    val exportTargetItinerary = uiState.activeItinerary ?: cachedItineraries.firstOrNull()?.toRoadTripItinerary()
+    if (showExportDialog && exportTargetItinerary != null) {
+        val localPointCount = cachedItineraries
+            .firstOrNull { it.itinerary.id == exportTargetItinerary.id }
+            ?.coordinates
+            ?.size
+            ?: exportTargetItinerary.getTypedWaypoints().size
         ExportRouteDialog(
-            itinerary = uiState.activeItinerary!!,
+            itinerary = exportTargetItinerary,
             pins = allPins.take(5),
+            localCachedPointsCount = localPointCount,
+            onExportFromLocalDb = { format, saveToDownloads ->
+                viewModel.exportRouteFromLocalDb(
+                    format = format,
+                    saveToDownloads = saveToDownloads
+                ) { result ->
+                    result.onSuccess { exported ->
+                        if (saveToDownloads) {
+                            Toast.makeText(
+                                context,
+                                "Saved ${exported.fileName} (${exported.pointCount} points)",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            viewModel.shareExportedRouteFile(exported)
+                        }
+                    }.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            err.localizedMessage ?: "Export failed",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            },
             onDismiss = { showExportDialog = false }
         )
     }

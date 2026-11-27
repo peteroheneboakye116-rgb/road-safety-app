@@ -74,6 +74,16 @@ class OfflineCacheRepository(
             dao.getCachedItinerary(itineraryId)?.toRoadTripItinerary()
         }
 
+    suspend fun getRouteCoordinates(itineraryId: String): List<CachedRouteCoordinateEntity> =
+        withContext(Dispatchers.IO) {
+            dao.getRouteCoordinatesForItinerary(itineraryId)
+        }
+
+    suspend fun getLatestCachedItineraryWithCoordinates(): CachedItineraryWithCoordinates? =
+        withContext(Dispatchers.IO) {
+            dao.getAllCachedItinerariesSync().firstOrNull()
+        }
+
     suspend fun deleteCachedItinerary(itineraryId: String) = withContext(Dispatchers.IO) {
         dao.deleteTilesForItinerary(itineraryId)
         dao.deleteCachedItineraryById(itineraryId)

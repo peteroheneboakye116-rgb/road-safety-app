@@ -55,6 +55,16 @@ interface OfflineMapCacheDao {
     fun observeAllCachedItineraries(): Flow<List<CachedItineraryWithCoordinates>>
 
     @Transaction
+    @Query("SELECT * FROM cached_itineraries ORDER BY cachedAt DESC")
+    suspend fun getAllCachedItinerariesSync(): List<CachedItineraryWithCoordinates>
+
+    @Query("SELECT * FROM cached_route_coordinates WHERE itineraryId = :itineraryId ORDER BY orderIndex ASC")
+    suspend fun getRouteCoordinatesForItinerary(itineraryId: String): List<CachedRouteCoordinateEntity>
+
+    @Query("SELECT * FROM cached_route_coordinates ORDER BY itineraryId ASC, orderIndex ASC")
+    suspend fun getAllRouteCoordinatesSync(): List<CachedRouteCoordinateEntity>
+
+    @Transaction
     @Query("SELECT * FROM cached_itineraries WHERE id = :itineraryId LIMIT 1")
     suspend fun getCachedItinerary(itineraryId: String): CachedItineraryWithCoordinates?
 

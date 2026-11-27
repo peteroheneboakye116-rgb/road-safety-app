@@ -76,8 +76,10 @@ import com.example.ui.theme.CatFuel
 import com.example.ui.theme.CatHike
 import com.example.ui.theme.CatHistoric
 import com.example.ui.theme.CatScenic
+import androidx.compose.material.icons.filled.Download
 import com.example.util.GpsExportEngine
 import com.example.util.GpsExportFormat
+import com.example.util.RouteExportFormat
 import java.util.UUID
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -440,6 +442,8 @@ fun AddItineraryDialog(
 fun ExportRouteDialog(
     itinerary: RoadTripItinerary,
     pins: List<TravelPin>,
+    localCachedPointsCount: Int = 0,
+    onExportFromLocalDb: ((RouteExportFormat, Boolean) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -519,37 +523,80 @@ fun ExportRouteDialog(
                     }
                 }
 
-                // Copy button
-                OutlinedButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("${itinerary.title}.${selectedFormat.extension}", exportedContent)
-                        clipboard.setPrimaryClip(clip)
-                        Toast.makeText(context, "Copied ${selectedFormat.name} to clipboard", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                if (localCachedPointsCount > 0) {
+                    Text(
+                        text = "Local Room DB: $localCachedPointsCount cached coordinates ready for offline export.",
+                        fontSize = 11.sp,
+                        color = Color(0xFF047857),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                // Download & Copy Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Copy to Clipboard")
+                    if (selectedFormat != GpsExportFormat.CSV) {
+                        OutlinedButton(
+                            onClick = {
+                                val fmt = RouteExportFormat.fromGpsFormat(selectedFormat)
+                                if (onExportFromLocalDb != null) {
+                                    onExportFromLocalDb(fmt, true)
+                                } else {
+                                    GpsExportEngine.shareRoute(
+                                        context = context,
+                                        content = exportedContent,
+                                        format = selectedFormat,
+                                        title = itinerary.title
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("download_gps_file_button")
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Save File", maxLines = 1)
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = ClipData.newPlainText("${itinerary.title}.${selectedFormat.extension}", exportedContent)
+                            clipboard.setPrimaryClip(clip)
+                            Toast.makeText(context, "Copied ${selectedFormat.name} to clipboard", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Copy", maxLines = 1)
+                    }
                 }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    GpsExportEngine.shareRoute(
-                        context = context,
-                        content = exportedContent,
-                        format = selectedFormat,
-                        title = itinerary.title
-                    )
+                    if (selectedFormat != GpsExportFormat.CSV && onExportFromLocalDb != null) {
+                        onExportFromLocalDb(RouteExportFormat.fromGpsFormat(selectedFormat), false)
+                    } else {
+                        GpsExportEngine.shareRoute(
+                            context = context,
+                            content = exportedContent,
+                            format = selectedFormat,
+                            title = itinerary.title
+                        )
+                    }
                 },
                 modifier = Modifier.testTag("share_gps_button")
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Share / Send to GPS")
+                Text("Share File")
             }
         },
         dismissButton = {

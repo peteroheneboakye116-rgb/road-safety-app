@@ -267,7 +267,8 @@ ${features.joinToString(",\n")}
     }
 
     /**
-     * Helper to launch Android Intent to share route content with companion apps / external GPS devices.
+     * Writes an actual route export file in cache and shares it via FileProvider (`EXTRA_STREAM`)
+     * so external GPS/navigation/messaging apps receive a downloadable `.gpx`, `.kml`, `.geojson`, or `.csv` file.
      */
     fun shareRoute(
         context: Context,
@@ -275,14 +276,37 @@ ${features.joinToString(",\n")}
         format: GpsExportFormat,
         title: String
     ) {
-        val fileName = "${title.lowercase().replace("\\s+".toRegex(), "_")}.${format.extension}"
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = format.mimeType
-            putExtra(Intent.EXTRA_SUBJECT, "$title ($fileName)")
-            putExtra(Intent.EXTRA_TEXT, content)
-            putExtra(Intent.EXTRA_TITLE, fileName)
+        val fileName = "${RouteExportService.sanitizeFileName(title)}.${format.extension}"
+        val sendIntent = try {
+            val exportDir = java.io.File(context.cacheDir, "route_exports").apply { mkdirs() }
+            val file = java.io.File(exportDir, fileName)
+            file.writeText(content, Charsets.UTF_8)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            Intent(Intent.ACTION_SEND).apply {
+                type = format.mimeType
+                putExtra(Intent.EXTRA_SUBJECT, "$title ($fileName)")
+                putExtra(Intent.EXTRA_TITLE, fileName)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = android.content.ClipData.newUri(context.contentResolver, fileName, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (_: Exception) {
+            Intent(Intent.ACTION_SEND).apply {
+                type = format.mimeType
+                putExtra(Intent.EXTRA_SUBJECT, "$title ($fileName)")
+                putExtra(Intent.EXTRA_TEXT, content)
+                putExtra(Intent.EXTRA_TITLE, fileName)
+            }
         }
-        val chooser = Intent.createChooser(sendIntent, "Export to GPS or Navigation App ($fileName)")
+        val chooser = Intent.createChooser(sendIntent, "Export to GPS or Navigation App ($fileName)").apply {
+            if (context !is android.app.Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
         context.startActivity(chooser)
     }
 }

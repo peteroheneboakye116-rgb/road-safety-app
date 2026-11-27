@@ -80,9 +80,12 @@ import com.example.data.model.RoadCallSession
 import com.example.data.model.RoadCallStatus
 import com.example.data.model.RoadColleague
 import com.example.data.model.TransmissionType
+import com.example.util.ExportedRouteFile
 import com.example.util.QueuedVoiceClip
 import com.example.util.RoadRadioAudioManager
 import com.example.util.RoadRadioHelper
+import com.example.util.RouteExportFormat
+import com.example.util.RouteExportService
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -188,6 +191,7 @@ class TrailViewModel(application: Application) : AndroidViewModel(application), 
     private val incidentAudioPlayer = IncidentAudioPlayer()
     private val roadRadioAudioManager = RoadRadioAudioManager(application)
     private val tileManager = MapTileManager(application)
+    private val routeExportService = RouteExportService(application)
     private val networkMonitor = NetworkMonitor(application)
     private val motionTracker = DeviceMotionTracker(application)
     private val voicePrefs = application.getSharedPreferences("trailpin_voice_prefs", Context.MODE_PRIVATE)
@@ -3346,6 +3350,43 @@ class TrailViewModel(application: Application) : AndroidViewModel(application), 
 
     private fun buildLiveContextSummary(): String {
         return buildAppContextSnapshot().toPromptContext()
+    }
+
+    fun exportRouteFromLocalDb(
+        format: RouteExportFormat,
+        saveToDownloads: Boolean = false,
+        onResult: (Result<ExportedRouteFile>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val active = _uiState.value.activeItinerary
+            if (active != null && active.id.isNotBlank()) {
+                offlineCacheRepository.cacheItinerary(active)
+            }
+            val result = routeExportService.exportFromLocalDatabase(
+                itineraryId = active?.id,
+                format = format,
+                saveToDownloads = saveToDownloads,
+                fallbackItinerary = active
+            )
+            result.onSuccess { exported ->
+                _uiState.value = _uiState.value.copy(
+                    message = if (exported.downloadUri != null) {
+                        "Saved ${exported.fileName} (${exported.pointCount} points) to Downloads"
+                    } else {
+                        "Prepared ${exported.fileName} (${exported.pointCount} points) for sharing"
+                    }
+                )
+            }.onFailure { err ->
+                _uiState.value = _uiState.value.copy(
+                    message = err.localizedMessage ?: "No cached route coordinates available to export"
+                )
+            }
+            onResult(result)
+        }
+    }
+
+    fun shareExportedRouteFile(exported: ExportedRouteFile) {
+        routeExportService.shareExportedFile(exported)
     }
 
     fun clearMessage() {
