@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with display information and activity stats",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "displayName": { "type": "string", "description": "Public display name" },
+        "avatarUrl": { "type": "string", "description": "Profile picture URL" },
+        "bio": { "type": "string", "description": "Short bio" },
+        "totalPins": { "type": "integer", "description": "Total pins created" },
+        "totalTrips": { "type": "integer", "description": "Total road trips created" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "TravelPin": {
+      "title": "TravelPin",
+      "description": "A pinned travel location with coordinates, category, photos, and notes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "authorName": { "type": "string", "description": "Author display name" },
+        "title": { "type": "string", "description": "Pin title (e.g. Glacier Point)" },
+        "description": { "type": "string", "description": "Notes and travel recommendations" },
+        "category": { "type": "string", "description": "Category e.g. Scenic View, Campsite, Food, Trail" },
+        "latitude": { "type": "number", "description": "Latitude coordinate" },
+        "longitude": { "type": "number", "description": "Longitude coordinate" },
+        "rating": { "type": "number", "description": "Star rating 1.0 to 5.0" },
+        "tags": { "type": "array", "description": "Tags list (up to 10)" },
+        "photoUrl": { "type": "string", "description": "Photo URL or travel asset ID" },
+        "shared": { "type": "boolean", "description": "Whether pin is shared with friends" },
+        "shareCode": { "type": "string", "description": "Short code for friend sharing" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "category", "latitude", "longitude", "shared", "createdAt", "updatedAt"]
+    },
+    "RoadTripItinerary": {
+      "title": "RoadTripItinerary",
+      "description": "Multi-stop road trip itinerary with waypoints, distances, and sharing",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "authorName": { "type": "string", "description": "Author display name" },
+        "title": { "type": "string", "description": "Road trip title (e.g. Route 66 Classic)" },
+        "description": { "type": "string", "description": "Trip overview and packing tips" },
+        "startDate": { "type": "string", "description": "Trip start date (YYYY-MM-DD)" },
+        "endDate": { "type": "string", "description": "Trip end date (YYYY-MM-DD)" },
+        "waypoints": { "type": "array", "description": "List of ordered waypoints with lat/lng and notes" },
+        "totalDistanceKm": { "type": "number", "description": "Calculated total route distance in km" },
+        "estimatedDurationHours": { "type": "number", "description": "Estimated driving hours" },
+        "sharedWithUserIds": { "type": "array", "description": "List of friend UIDs with access" },
+        "shareCode": { "type": "string", "description": "Unique invite code e.g. TRIP-8492" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "waypoints", "totalDistanceKm", "estimatedDurationHours", "sharedWithUserIds", "shareCode", "createdAt", "updatedAt"]
+    },
+    "CompanionLocation": {
+      "title": "CompanionLocation",
+      "description": "Real-time location beacon shared among friends for active road trips",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "User Google UID" },
+        "userName": { "type": "string", "description": "User display name" },
+        "itineraryId": { "type": "string", "description": "Active itinerary ID" },
+        "latitude": { "type": "number", "description": "Current latitude" },
+        "longitude": { "type": "number", "description": "Current longitude" },
+        "speedKmh": { "type": "number", "description": "Vehicle speed in km/h" },
+        "heading": { "type": "number", "description": "Vehicle compass heading degrees 0-360" },
+        "speedLimitKmh": { "type": "integer", "description": "Current road speed limit in km/h" },
+        "vehicleName": { "type": "string", "description": "Vehicle model or callsign e.g. Silver Outback" },
+        "channelId": { "type": "string", "description": "Active audio conference channel e.g. Channel 19" },
+        "isTalking": { "type": "boolean", "description": "True if driver is transmitting audio" },
+        "isMuted": { "type": "boolean", "description": "True if microphone is muted" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last ping timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "itineraryId", "latitude", "longitude", "updatedAt"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Trusted emergency contact saved by the driver for SOS notifications",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "name": { "type": "string", "description": "Contact display name" },
+        "phoneNumber": { "type": "string", "description": "Contact phone number" },
+        "relationship": { "type": "string", "description": "Relationship e.g. Family, Spouse, Dispatch" },
+        "primaryContact": { "type": "boolean", "description": "True if primary emergency contact" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "phoneNumber", "primaryContact", "createdAt", "updatedAt"]
+    },
+    "SosEmergencyAlert": {
+      "title": "SosEmergencyAlert",
+      "description": "Live SOS emergency incident with streaming GPS, speed, audio flag, and shared contacts",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Google UID" },
+        "driverName": { "type": "string", "description": "Driver display name" },
+        "latitude": { "type": "number", "description": "Live latitude" },
+        "longitude": { "type": "number", "description": "Live longitude" },
+        "speedKmh": { "type": "integer", "description": "Vehicle speed in km/h" },
+        "heading": { "type": "number", "description": "Heading degrees 0-360" },
+        "mapsUrl": { "type": "string", "description": "Shareable Google Maps tracking URL" },
+        "status": { "type": "string", "description": "ACTIVE or COMPLETED" },
+        "audioRecorded": { "type": "boolean", "description": "True if local incident audio recording was captured" },
+        "durationSeconds": { "type": "integer", "description": "Elapsed SOS duration in seconds" },
+        "sharedContactNames": { "type": "array", "description": "Names of emergency contacts notified" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Alert start timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Alert update timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "driverName", "latitude", "longitude", "speedKmh", "mapsUrl", "status", "audioRecorded", "createdAt", "updatedAt"]
+    },
+    "RadioTransmission": {
+      "title": "RadioTransmission",
+      "description": "Real-time road radio voice or quick-dispatch broadcast for nearby app drivers",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Sender Google UID" },
+        "senderName": { "type": "string", "description": "Driver display name" },
+        "vehicleName": { "type": "string", "description": "Vehicle callsign or model" },
+        "channelId": { "type": "string", "description": "Channel identifier e.g. ch_19" },
+        "channelName": { "type": "string", "description": "Human-readable radio net name" },
+        "text": { "type": "string", "description": "Optional dispatch text or voice caption" },
+        "transmissionType": { "type": "string", "description": "GENERAL, HAZARD_ALERT, SPEED_CHECK, TRAFFIC_SLOWDOWN, OVERTAKING, CONVOY_CHECKIN, or VOICE_PTT" },
+        "latitude": { "type": "number", "description": "Transmitting vehicle latitude" },
+        "longitude": { "type": "number", "description": "Transmitting vehicle longitude" },
+        "hasAudio": { "type": "boolean", "description": "True if real encoded voice audio clip is attached" },
+        "audioBase64": { "type": "string", "description": "Optional compact Base64 AAC M4A audio clip for nearby playback" },
+        "audioDurationMs": { "type": "integer", "description": "Duration of attached voice clip in milliseconds" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Broadcast timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "senderName", "vehicleName", "channelId", "channelName", "text", "transmissionType", "latitude", "longitude", "hasAudio", "audioDurationMs", "createdAt"]
+    },
+    "RoadCallSession": {
+      "title": "RoadCallSession",
+      "description": "Direct 1-to-1 colleague road call session for live signaling and voice intercom",
+      "type": "object",
+      "properties": {
+        "callerId": { "type": "string", "description": "Caller Google UID" },
+        "calleeId": { "type": "string", "description": "Callee colleague Google UID" },
+        "participantIds": { "type": "array", "description": "Two-element list [callerId, calleeId]" },
+        "callerName": { "type": "string", "description": "Caller display name" },
+        "calleeName": { "type": "string", "description": "Callee display name" },
+        "callerVehicle": { "type": "string", "description": "Caller vehicle callsign" },
+        "calleeVehicle": { "type": "string", "description": "Callee vehicle callsign" },
+        "channelLabel": { "type": "string", "description": "Optional radio link description" },
+        "status": { "type": "string", "description": "RINGING, ACTIVE, ENDED, DECLINED, or MISSED" },
+        "activeSpeakerId": { "type": "string", "description": "UID of participant currently transmitting audio" },
+        "callerMuted": { "type": "boolean", "description": "True if caller muted mic" },
+        "calleeMuted": { "type": "boolean", "description": "True if callee muted mic" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Call start timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last signaling update via FieldValue.serverTimestamp()" }
+      },
+      "required": ["callerId", "calleeId", "participantIds", "callerName", "calleeName", "callerVehicle", "calleeVehicle", "status", "callerMuted", "calleeMuted", "createdAt", "updatedAt"]
+    },
+    "CallAudioChunk": {
+      "title": "CallAudioChunk",
+      "description": "Real-time voice audio segment exchanged between participants of an active RoadCallSession",
+      "type": "object",
+      "properties": {
+        "callId": { "type": "string", "description": "Parent RoadCallSession document ID" },
+        "senderId": { "type": "string", "description": "Sender participant Google UID" },
+        "senderName": { "type": "string", "description": "Sender display name" },
+        "participantIds": { "type": "array", "description": "Denormalized [callerId, calleeId] from parent call" },
+        "audioBase64": { "type": "string", "description": "Base64-encoded AAC M4A audio segment" },
+        "durationMs": { "type": "integer", "description": "Audio chunk duration in milliseconds" },
+        "sequenceNumber": { "type": "integer", "description": "Monotonic chunk sequence number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Chunk upload timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["callId", "senderId", "senderName", "participantIds", "audioBase64", "durationMs", "sequenceNumber", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles keyed by Google UID"
+    },
+    "/users/{userId}/emergency_contacts/{contactId}": {
+      "schema": "EmergencyContact",
+      "description": "Private trusted emergency contacts owned by user"
+    },
+    "/pins/{pinId}": {
+      "schema": "TravelPin",
+      "description": "All travel location pins, readable by owner or if shared=true"
+    },
+    "/itineraries/{itineraryId}": {
+      "schema": "RoadTripItinerary",
+      "description": "Road trip itineraries, readable by owner or friends in sharedWithUserIds"
+    },
+    "/companion_locations/{beaconId}": {
+      "schema": "CompanionLocation",
+      "description": "Real-time location beacons for companions on trips"
+    },
+    "/sos_alerts/{alertId}": {
+      "schema": "SosEmergencyAlert",
+      "description": "Real-time SOS alerts for live emergency location sharing"
+    },
+    "/radio_transmissions/{transmissionId}": {
+      "schema": "RadioTransmission",
+      "description": "Real-time road radio voice and quick-dispatch broadcasts for nearby drivers"
+    },
+    "/road_calls/{callId}": {
+      "schema": "RoadCallSession",
+      "description": "Direct 1-to-1 colleague road call sessions scoped strictly to participants"
+    },
+    "/road_calls/{callId}/audio_chunks/{chunkId}": {
+      "schema": "CallAudioChunk",
+      "description": "Real-time voice audio chunks within an active colleague road call"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Road Safety App",
+  "description": "Road safety & driver awareness app featuring live vehicle radar, speed limit & road hazard alerts, offline map & route caching, Ghanaian voice control, and Gemini Live voice conversations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

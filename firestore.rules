@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 80 &&
+             (!('avatarUrl' in data) || data.avatarUrl is string && data.avatarUrl.size() <= 500) &&
+             (!('bio' in data) || data.bio is string && data.bio.size() <= 300) &&
+             (!('totalPins' in data) || data.totalPins is int && data.totalPins >= 0) &&
+             (!('totalTrips' in data) || data.totalTrips is int && data.totalTrips >= 0) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTravelPin(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 60 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.shared is bool &&
+             (!('description' in data) || data.description is string && data.description.size() <= 2000) &&
+             (!('authorName' in data) || data.authorName is string && data.authorName.size() <= 80) &&
+             (!('rating' in data) || data.rating is number && data.rating >= 0.0 && data.rating <= 5.0) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+             (!('photoUrl' in data) || data.photoUrl is string && data.photoUrl.size() <= 1000) &&
+             (!('shareCode' in data) || data.shareCode is string && data.shareCode.size() <= 32) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoadTripItinerary(data) {
+      return data.userId is string &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+             data.waypoints is list && data.waypoints.size() <= 100 &&
+             data.totalDistanceKm is number && data.totalDistanceKm >= 0.0 &&
+             data.estimatedDurationHours is number && data.estimatedDurationHours >= 0.0 &&
+             data.sharedWithUserIds is list && data.sharedWithUserIds.size() <= 50 &&
+             data.shareCode is string && data.shareCode.size() > 0 && data.shareCode.size() <= 32 &&
+             (!('description' in data) || data.description is string && data.description.size() <= 2000) &&
+             (!('authorName' in data) || data.authorName is string && data.authorName.size() <= 80) &&
+             (!('startDate' in data) || data.startDate is string && data.startDate.size() <= 20) &&
+             (!('endDate' in data) || data.endDate is string && data.endDate.size() <= 20) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCompanionLocation(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.itineraryId is string && data.itineraryId.size() > 0 && data.itineraryId.size() <= 128 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             (!('userName' in data) || data.userName is string && data.userName.size() <= 80) &&
+             (!('speedKmh' in data) || data.speedKmh is number && data.speedKmh >= 0.0 && data.speedKmh <= 350.0) &&
+             (!('heading' in data) || data.heading is number && data.heading >= 0.0 && data.heading <= 360.0) &&
+             (!('speedLimitKmh' in data) || data.speedLimitKmh is int && data.speedLimitKmh >= 0 && data.speedLimitKmh <= 250) &&
+             (!('vehicleName' in data) || data.vehicleName is string && data.vehicleName.size() <= 80) &&
+             (!('channelId' in data) || data.channelId is string && data.channelId.size() <= 60) &&
+             (!('isTalking' in data) || data.isTalking is bool) &&
+             (!('isMuted' in data) || data.isMuted is bool) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEmergencyContact(data, ownerUid) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId == ownerUid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 3 && data.phoneNumber.size() <= 32 &&
+             (!('relationship' in data) || (data.relationship is string && data.relationship.size() <= 40)) &&
+             data.primaryContact is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSosEmergencyAlert(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.driverName is string && data.driverName.size() > 0 && data.driverName.size() <= 80 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.speedKmh is int && data.speedKmh >= 0 && data.speedKmh <= 350 &&
+             (!('heading' in data) || (data.heading is number && data.heading >= 0.0 && data.heading <= 360.0)) &&
+             data.mapsUrl is string && data.mapsUrl.size() > 0 && data.mapsUrl.size() <= 300 &&
+             data.status in ['ACTIVE', 'COMPLETED'] &&
+             data.audioRecorded is bool &&
+             (!('durationSeconds' in data) || (data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400)) &&
+             (!('sharedContactNames' in data) || (data.sharedContactNames is list && data.sharedContactNames.size() <= 20)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRadioTransmission(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 80 &&
+             data.vehicleName is string && data.vehicleName.size() > 0 && data.vehicleName.size() <= 80 &&
+             data.channelId is string && data.channelId.size() > 0 && data.channelId.size() <= 60 &&
+             data.channelName is string && data.channelName.size() > 0 && data.channelName.size() <= 80 &&
+             data.text is string && data.text.size() <= 500 &&
+             data.transmissionType in ['GENERAL', 'HAZARD_ALERT', 'SPEED_CHECK', 'TRAFFIC_SLOWDOWN', 'OVERTAKING', 'CONVOY_CHECKIN', 'VOICE_PTT'] &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.hasAudio is bool &&
+             data.audioDurationMs is int && data.audioDurationMs >= 0 && data.audioDurationMs <= 60000 &&
+             (!('audioBase64' in data) || (data.audioBase64 is string && data.audioBase64.size() <= 240000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRoadCallSession(data) {
+      return data.callerId is string && data.callerId.size() > 0 && data.callerId.size() <= 128 &&
+             data.calleeId is string && data.calleeId.size() > 0 && data.calleeId.size() <= 128 &&
+             data.callerId != data.calleeId &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[1] is string &&
+             data.callerName is string && data.callerName.size() > 0 && data.callerName.size() <= 80 &&
+             data.calleeName is string && data.calleeName.size() > 0 && data.calleeName.size() <= 80 &&
+             data.callerVehicle is string && data.callerVehicle.size() > 0 && data.callerVehicle.size() <= 80 &&
+             data.calleeVehicle is string && data.calleeVehicle.size() > 0 && data.calleeVehicle.size() <= 80 &&
+             (!('channelLabel' in data) || (data.channelLabel is string && data.channelLabel.size() <= 80)) &&
+             data.status in ['RINGING', 'ACTIVE', 'ENDED', 'DECLINED', 'MISSED'] &&
+             (!('activeSpeakerId' in data) || (data.activeSpeakerId is string && data.activeSpeakerId.size() <= 128)) &&
+             data.callerMuted is bool &&
+             data.calleeMuted is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCallAudioChunk(data, callId) {
+      return data.callId is string && data.callId == callId &&
+             data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 80 &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[1] is string &&
+             data.audioBase64 is string && data.audioBase64.size() > 0 && data.audioBase64.size() <= 240000 &&
+             data.durationMs is int && data.durationMs > 0 && data.durationMs <= 30000 &&
+             data.sequenceNumber is int && data.sequenceNumber >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming());
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Travel location pins
+    match /pins/{pinId} {
+      allow get: if isSignedIn() && isValidId(pinId) && (existing().userId == request.auth.uid || existing().shared == true);
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || existing().shared == true);
+      allow create: if isSignedIn() && isValidId(pinId) && incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'latitude', 'longitude', 'shared', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidTravelPin(incoming());
+      allow update: if isSignedIn() && isValidId(pinId) && existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTravelPin(incoming());
+      allow delete: if isSignedIn() && isValidId(pinId) && existing().userId == request.auth.uid;
+    }
+
+    // Road trip itineraries
+    match /itineraries/{itineraryId} {
+      allow get: if isSignedIn() && isValidId(itineraryId) &&
+                    (existing().userId == request.auth.uid || (request.auth.uid in existing().sharedWithUserIds));
+      allow list: if isSignedIn() &&
+                    (existing().userId == request.auth.uid || (request.auth.uid in existing().sharedWithUserIds));
+      allow create: if isSignedIn() && isValidId(itineraryId) && incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'waypoints', 'totalDistanceKm', 'estimatedDurationHours', 'sharedWithUserIds', 'shareCode', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidRoadTripItinerary(incoming());
+      allow update: if isSignedIn() && isValidId(itineraryId) &&
+                       (existing().userId == request.auth.uid || (request.auth.uid in existing().sharedWithUserIds)) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRoadTripItinerary(incoming());
+      allow delete: if isSignedIn() && isValidId(itineraryId) && existing().userId == request.auth.uid;
+    }
+
+    // Live companion locations
+    match /companion_locations/{beaconId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(beaconId) && incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'itineraryId', 'latitude', 'longitude', 'updatedAt']) &&
+                       isValidCompanionLocation(incoming());
+      allow update: if isSignedIn() && isValidId(beaconId) && existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       isValidCompanionLocation(incoming());
+      allow delete: if isSignedIn() && isValidId(beaconId) && existing().userId == request.auth.uid;
+    }
+
+    // Private emergency contacts per user
+    match /users/{userId}/emergency_contacts/{contactId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && isValidId(contactId) && request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'name', 'phoneNumber', 'primaryContact', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidEmergencyContact(incoming(), userId);
+      allow update: if isSignedIn() && isValidId(contactId) && request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidEmergencyContact(incoming(), userId);
+      allow delete: if isSignedIn() && isValidId(contactId) && request.auth.uid == userId;
+    }
+
+    // Live SOS emergency alerts (readable by signed-in responders/convoy, strictly writable by alert owner)
+    match /sos_alerts/{alertId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(alertId) && incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'driverName', 'latitude', 'longitude', 'speedKmh', 'mapsUrl', 'status', 'audioRecorded', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidSosEmergencyAlert(incoming());
+      allow update: if isSignedIn() && isValidId(alertId) && existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSosEmergencyAlert(incoming());
+      allow delete: if isSignedIn() && isValidId(alertId) && existing().userId == request.auth.uid;
+    }
+
+    // Nearby Road Radio Broadcasts (voice PTT clips + quick safety dispatches)
+    match /radio_transmissions/{transmissionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(transmissionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'senderName', 'vehicleName', 'channelId', 'channelName', 'text', 'transmissionType', 'latitude', 'longitude', 'hasAudio', 'audioDurationMs', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'senderName', 'vehicleName', 'channelId', 'channelName', 'text', 'transmissionType', 'latitude', 'longitude', 'hasAudio', 'audioBase64', 'audioDurationMs', 'createdAt']) &&
+                       isValidRadioTransmission(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(transmissionId) && existing().userId == request.auth.uid;
+    }
+
+    // Direct 1-to-1 Colleague Road Calls (strictly scoped to the 2 call participants)
+    match /road_calls/{callId} {
+      allow get: if isSignedIn() && isValidId(callId) && (request.auth.uid in existing().participantIds);
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantIds);
+      allow create: if isSignedIn() && isValidId(callId) &&
+                       incoming().callerId == request.auth.uid &&
+                       (request.auth.uid in incoming().participantIds) &&
+                       (incoming().calleeId in incoming().participantIds) &&
+                       incoming().status == 'RINGING' &&
+                       incoming().keys().hasAll(['callerId', 'calleeId', 'participantIds', 'callerName', 'calleeName', 'callerVehicle', 'calleeVehicle', 'status', 'callerMuted', 'calleeMuted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['callerId', 'calleeId', 'participantIds', 'callerName', 'calleeName', 'callerVehicle', 'calleeVehicle', 'channelLabel', 'status', 'activeSpeakerId', 'callerMuted', 'calleeMuted', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidRoadCallSession(incoming());
+      allow update: if isSignedIn() && isValidId(callId) &&
+                       (request.auth.uid in existing().participantIds) &&
+                       !(existing().status in ['ENDED', 'DECLINED', 'MISSED']) &&
+                       incoming().callerId == existing().callerId &&
+                       incoming().calleeId == existing().calleeId &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRoadCallSession(incoming()) && (
+                         (request.auth.uid == existing().calleeId && existing().status == 'RINGING' && incoming().status in ['ACTIVE', 'DECLINED'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (request.auth.uid == existing().callerId && existing().status == 'RINGING' && incoming().status in ['ENDED', 'MISSED'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (existing().status == 'ACTIVE' && incoming().status == 'ENDED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activeSpeakerId', 'updatedAt'])) ||
+                         (existing().status == 'ACTIVE' && incoming().status == 'ACTIVE' && incoming().diff(existing()).affectedKeys().hasOnly(['activeSpeakerId', 'callerMuted', 'calleeMuted', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(callId) && existing().callerId == request.auth.uid;
+
+      // Live audio segments within a colleague road call (denormalized participantIds for fast rule evaluation)
+      match /audio_chunks/{chunkId} {
+        allow get: if isSignedIn() && isValidId(callId) && isValidId(chunkId) && (request.auth.uid in existing().participantIds);
+        allow list: if isSignedIn() && (request.auth.uid in existing().participantIds);
+        allow create: if isSignedIn() && isValidId(callId) && isValidId(chunkId) &&
+                         incoming().senderId == request.auth.uid &&
+                         incoming().callId == callId &&
+                         (request.auth.uid in incoming().participantIds) &&
+                         incoming().keys().hasAll(['callId', 'senderId', 'senderName', 'participantIds', 'audioBase64', 'durationMs', 'sequenceNumber', 'createdAt']) &&
+                         incoming().keys().hasOnly(['callId', 'senderId', 'senderName', 'participantIds', 'audioBase64', 'durationMs', 'sequenceNumber', 'createdAt']) &&
+                         isValidCallAudioChunk(incoming(), callId) &&
+                         exists(/databases/$(database)/documents/road_calls/$(callId)) &&
+                         (request.auth.uid in get(/databases/$(database)/documents/road_calls/$(callId)).data.participantIds) &&
+                         incoming().participantIds == get(/databases/$(database)/documents/road_calls/$(callId)).data.participantIds &&
+                         get(/databases/$(database)/documents/road_calls/$(callId)).data.status == 'ACTIVE';
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(callId) && isValidId(chunkId) &&
+                         (existing().senderId == request.auth.uid || (request.auth.uid in existing().participantIds));
+      }
+    }
+  }
+}
